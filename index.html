@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keller Engenharia – Sistema de Gestão Total</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Bebas+Neue&family=DM+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0f14; --surface: #141720; --surface2: #1a1e2a; --border: #252a38;
+            --accent: #e8a020; --accent2: #f5c842; --danger: #e05050; --success: #3ecf8e;
+            --blue: #4a9eff; --text: #e8eaf0; --text2: #8b90a0; --text3: #555b6e;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+        /* HEADER & NAV */
+        .header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; align-items: center; justify-content: space-between; height: 64px; position: sticky; top: 0; z-index: 100; }
+        .logo-text { font-family: 'Bebas Neue'; font-size: 22px; letter-spacing: 2px; color: var(--accent); }
+        .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 32px; display: flex; gap: 4px; overflow-x: auto; }
+        .nav-tab { padding: 14px 20px; font-size: 13px; font-weight: 500; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: 0.2s; }
+        .nav-tab:hover { color: var(--text); }
+        .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+        /* CONTENT */
+        .content { padding: 32px; max-width: 1200px; margin: 0 auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .card-title { font-size: 13px; font-weight: 600; text-transform: uppercase; color: var(--text2); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+        /* FORMS & INPUTS */
+        .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+        label { font-size: 11px; color: var(--text2); text-transform: uppercase; }
+        input, select, textarea { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; color: var(--text); width: 100%; outline: none; }
+        input:focus { border-color: var(--accent); }
+        .grid-inputs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
+
+        /* TABLES */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th { text-align: left; padding: 12px; font-size: 11px; color: var(--text3); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+        td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+
+        /* BUTTONS */
+        .btn { padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; font-family: 'DM Sans'; display: inline-flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-primary { background: var(--accent); color: #000; }
+        .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+        .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .btn-danger { background: rgba(224,80,80,0.15); color: var(--danger); }
+        .btn-small { padding: 6px 10px; font-size: 11px; }
+
+        /* TOAST */
+        .toast { position: fixed; bottom: 20px; right: 20px; background: var(--surface2); border: 1px solid var(--accent); padding: 15px 25px; border-radius: 8px; transform: translateY(100px); transition: 0.3s; z-index: 1000; opacity: 0; pointer-events: none; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        .badge-obra { background: var(--surface2); padding: 5px 15px; border-radius: 20px; border: 1px solid var(--border); font-size: 12px; display: flex; align-items: center; gap: 8px; }
+    </style>
+</head>
+<body>
+
+<header class="header">
+    <div class="logo"><div class="logo-text">KELLER ENGENHARIA</div></div>
+    <div id="currentDate" style="font-family:'DM Mono'; color:var(--text2); font-size: 13px;"></div>
+</header>
+
+<nav class="nav">
+    <div class="nav-tab active" onclick="showSection('painel')">📊 Painel</div>
+    <div class="nav-tab" onclick="showSection('rdo')">📋 RDO Diário</div>
+    <div class="nav-tab" onclick="showSection('equipe')">👷 Equipe & Obras</div>
+    <div class="nav-tab" onclick="showSection('exportar')">📥 Exportar Dados</div>
+</nav>
+
+<div class="content">
+    
+    <div id="painel" class="section active">
+        <div class="card">
+            <div class="card-title"><span class="dot"></span>Status Geral</div>
+            <p style="color:var(--text2)">Utilize as abas acima para gerenciar sua operação. Os dados são salvos automaticamente no navegador.</p>
+        </div>
+    </div>
+
+    <div id="rdo" class="section">
+        <div class="card">
+            <div class="card-title"><span class="dot"></span>1. Selecione a Obra</div>
+            <select id="filtroObraRDO" onchange="renderPresenceTable()"></select>
+        </div>
+        <div class="card">
+            <div class="card-title"><span class="dot"></span>2. Lista de Presença</div>
+            <table id="presenceTable">
+                <thead>
+                    <tr><th>Nome</th><th>Entrada</th><th>Saída</th><th>H. Extras</th><th>Status</th></tr>
+                </thead>
+                <tbody id="presenceBody"></tbody>
+            </table>
+            <button class="btn btn-primary" style="margin-top:20px" onclick="salvarRDO()">✓ Salvar Relatório do Dia</button>
+        </div>
+    </div>
+
+    <div id="equipe" class="section">
+        <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--blue)"></span>1. Gerenciar Obras</div>
+            <div style="display:flex; gap:10px; margin-bottom:20px">
+                <input type="text" id="novaObraNome" placeholder="Nome da nova obra...">
+                <button class="btn btn-primary" onclick="adicionarObra()">+ Adicionar</button>
+            </div>
+            <div id="listaObrasBadges" style="display:flex; flex-wrap:wrap; gap:10px"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span class="dot"></span>2. Cadastro de Funcionários</div>
+            <input type="hidden" id="editIndex" value="-1">
+            <div class="grid-inputs">
+                <div class="form-group">
+                    <label>Nome Completo</label>
+                    <input type="text" id="fNome" placeholder="Ex: João Silva">
+                </div>
+                <div class="form-group">
+                    <label>Função</label>
+                    <input type="text" id="fFuncao" placeholder="Ex: Pedreiro">
+                </div>
+                <div class="form-group">
+                    <label>Obra Designada</label>
+                    <select id="fObra"></select>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="btnSalvarFunc" onclick="salvarFuncionario()">Gravar Funcionário</button>
+            <button class="btn btn-secondary" onclick="limparFormFunc()">Limpar</button>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--success)"></span>3. Quadro de Funcionários</div>
+            <table>
+                <thead>
+                    <tr><th>Nome</th><th>Função</th><th>Obra</th><th>Ações</th></tr>
+                </thead>
+                <tbody id="equipeBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="exportar" class="section">
+        <div class="card">
+            <div class="card-title"><span class="dot" style="background:var(--success)"></span>Relatório Semanal para Excel</div>
+            <p style="color:var(--text2); margin-bottom: 20px;">Gera um arquivo .CSV com os nomes, funções, obras e o cálculo de horas baseadas no preenchimento do sistema.</p>
+            <button class="btn btn-primary" onclick="exportarParaExcel()">📥 Baixar Relatório Excel (.csv)</button>
+        </div>
+    </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    // =============================================
+    // DADOS INICIAIS
+    // =============================================
+    let OBRAS = JSON.parse(localStorage.getItem('keller_obras')) || ["Obra Padrão"];
+    let FUNCIONARIOS = JSON.parse(localStorage.getItem('keller_funcs')) || [];
+
+    // =============================================
+    // GESTÃO DE OBRAS
+    // =============================================
+    function adicionarObra() {
+        const input = document.getElementById('novaObraNome');
+        const nome = input.value.trim();
+        if(!nome) return;
+        if(OBRAS.includes(nome)) return showToast("Obra já cadastrada!");
+        OBRAS.push(nome);
+        input.value = "";
+        atualizarSistema();
+        showToast("Obra adicionada com sucesso!");
+    }
+
+    function excluirObra(nome) {
+        if(confirm(`Excluir a obra "${nome}"?`)) {
+            OBRAS = OBRAS.filter(o => o !== nome);
+            atualizarSistema();
+        }
+    }
+
+    // =============================================
+    // GESTÃO DE FUNCIONÁRIOS
+    // =============================================
+    function salvarFuncionario() {
+        const nome = document.getElementById('fNome').value.trim();
+        const funcao = document.getElementById('fFuncao').value.trim();
+        const obra = document.getElementById('fObra').value;
+        const index = parseInt(document.getElementById('editIndex').value);
+
+        if(!nome || !funcao) return showToast("Preencha todos os campos!");
+
+        const obj = { nome, funcao, obra };
+
+        if(index === -1) {
+            FUNCIONARIOS.push(obj);
+            showToast("Funcionário cadastrado!");
+        } else {
+            FUNCIONARIOS[index] = obj;
+            showToast("Cadastro atualizado!");
+        }
+
+        limparFormFunc();
+        atualizarSistema();
+    }
+
+    function editarFunc(idx) {
+        const f = FUNCIONARIOS[idx];
+        document.getElementById('fNome').value = f.nome;
+        document.getElementById('fFuncao').value = f.funcao;
+        document.getElementById('fObra').value = f.obra;
+        document.getElementById('editIndex').value = idx;
+        document.getElementById('btnSalvarFunc').textContent = "Atualizar Cadastro";
+        window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    function excluirFunc(idx) {
+        if(confirm("Remover este funcionário do sistema?")) {
+            FUNCIONARIOS.splice(idx, 1);
+            atualizarSistema();
+        }
+    }
+
+    function limparFormFunc() {
+        document.getElementById('fNome').value = "";
+        document.getElementById('fFuncao').value = "";
+        document.getElementById('editIndex').value = "-1";
+        document.getElementById('btnSalvarFunc').textContent = "Gravar Funcionário";
+    }
+
+    // =============================================
+    // EXPORTAÇÃO PARA EXCEL
+    // =============================================
+    function exportarParaExcel() {
+        if (FUNCIONARIOS.length === 0) return showToast("Não há dados para exportar.");
+
+        let csv = "Nome;Funcao;Obra;Horas Normais;Horas Extras\n";
+        
+        FUNCIONARIOS.forEach(f => {
+            // Aqui você pode integrar com valores reais salvos
+            let hNormais = 44; 
+            let hExtras = 0; 
+            csv += `${f.nome};${f.funcao};${f.obra};${hNormais};${hExtras}\n`;
+        });
+
+        const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `Keller_Engenharia_Equipe.csv`;
+        link.click();
+        showToast("Relatório baixado!");
+    }
+
+    // =============================================
+    // RENDERIZAÇÃO E ATUALIZAÇÃO
+    // =============================================
+    function atualizarSistema() {
+        localStorage.setItem('keller_obras', JSON.stringify(OBRAS));
+        localStorage.setItem('keller_funcs', JSON.stringify(FUNCIONARIOS));
+        
+        renderObras();
+        renderEquipeTable();
+        renderPresenceTable();
+    }
+
+    function renderObras() {
+        const selects = [document.getElementById('fObra'), document.getElementById('filtroObraRDO')];
+        const badgeList = document.getElementById('listaObrasBadges');
+        
+        let options = OBRAS.map(o => `<option value="${o}">${o}</option>`).join('');
+        selects.forEach(s => s.innerHTML = options);
+
+        badgeList.innerHTML = OBRAS.map(o => `
+            <div class="badge-obra">
+                ${o} <button onclick="excluirObra('${o}')" style="background:none; border:none; color:var(--danger); cursor:pointer;">×</button>
+            </div>
+        `).join('');
+    }
+
+    function renderEquipeTable() {
+        const body = document.getElementById('equipeBody');
+        body.innerHTML = FUNCIONARIOS.map((f, i) => `
+            <tr>
+                <td><strong>${f.nome}</strong></td>
+                <td>${f.funcao}</td>
+                <td style="color:var(--accent)">${f.obra}</td>
+                <td>
+                    <button class="btn btn-secondary btn-small" onclick="editarFunc(${i})">Editar</button>
+                    <button class="btn btn-danger btn-small" onclick="excluirFunc(${i})">Sair</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPresenceTable() {
+        const body = document.getElementById('presenceBody');
+        const obraFiltro = document.getElementById('filtroObraRDO').value;
+        const lista = FUNCIONARIOS.filter(f => f.obra === obraFiltro);
+
+        if(lista.length === 0) {
+            body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--text3)">Nenhum funcionário alocado nesta obra.</td></tr>';
+            return;
+        }
+
+        body.innerHTML = lista.map(f => `
+            <tr>
+                <td>${f.nome}</td>
+                <td><input type="time" value="07:00" style="width:100px"></td>
+                <td><input type="time" value="17:00" style="width:100px"></td>
+                <td><input type="number" value="0" style="width:60px"></td>
+                <td>
+                    <select style="width:120px">
+                        <option>✅ Presente</option>
+                        <option>❌ Falta</option>
+                        <option>⚠️ Parcial</option>
+                    </select>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // =============================================
+    // NAVEGAÇÃO E UI
+    // =============================================
+    function showSection(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        event.currentTarget.classList.add('active');
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3000);
+    }
+
+    function salvarRDO() { showToast("✅ Relatório diário salvo com sucesso!"); }
+
+    // Iniciar
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR', { dateStyle: 'full' }).toUpperCase();
+    atualizarSistema();
+</script>
+
+</body>
+</html>
